@@ -4,12 +4,26 @@ Editor desktop offline untuk label dan struk thermal. Antarmuka menggunakan Rust
 
 ## Mulai
 
-1. Unduh ZIP yang sesuai di halaman **Releases** dan ekstrak. Buka Thermal Studio.app di macOS Apple Silicon atau Thermal-Studio.exe di Windows x64.
+1. Unduh ZIP yang sesuai di halaman **Releases** dan ekstrak. Pindahkan `Thermal Studio.app` ke folder **Applications** di macOS Apple Silicon, atau jalankan `Thermal-Studio.exe` di Windows x64.
 2. Dari **Beranda**, pilih **+ Label** atau **+ Struk** untuk dokumen kosong, atau klik template untuk membuat salinan yang bisa diedit. Tersedia label barang, label tag, dua ukuran struk, resi dengan logo, resi reguler, Shopee, Tokopedia, dan TikTok Shop. Resi marketplace adalah contoh dengan data fiktif. Gunakan resi resmi platform untuk pengiriman sebenarnya.
 3. Pilih contoh ukuran di panel kanan. Mengganti contoh akan mengganti isi dokumen aktif. Gunakan Undo jika perlu. Riwayat Undo direset saat berpindah mode.
 4. Klik dua kali teks di kertas untuk langsung mengetik. Pilih objek atau namanya di daftar kiri untuk mengubah properti dari panel kanan. Teks turun ke baris berikutnya saat mencapai batas kotak atau tepi kanan kertas. Tambahkan teks, garis, Code 128 ASCII, QR, PNG atau JPEG. Batas gambar di bawah 5 MB dan maksimum 4096 piksel per sisi.
 5. Geser elemen untuk mengatur posisi. Seret baris di panel kiri untuk mengubah urutan lapisan atau blok struk. Lepaskan di baris yang ditandai. **Undo** membatalkan perpindahan. Geser latar untuk memindahkan kanvas dan pilih **Pas** untuk memusatkan.
 6. Klik **Simpan** untuk menyimpan template JSON, termasuk gambar. **Buka JSON** mengimpor dokumen lama sebagai salinan lokal. Perubahan berikutnya tidak menimpa file asal.
+
+### Membuka pertama kali di macOS (Open Anyway)
+
+Paket macOS menggunakan tanda tangan ad hoc dan belum dinotarisasi Apple, sehingga macOS Gatekeeper dapat menampilkan peringatan *"Apple could not verify "Thermal Studio" is free of malware..."* saat pertama kali dibuka.
+
+1. Klik **Done** pada dialog peringatan tersebut.
+2. Buka **System Settings → Privacy & Security**, lalu gulir ke bagian **Security**.
+3. Klik **Open Anyway** di samping pesan `"Thermal Studio" was blocked...`, lalu konfirmasi dengan kata sandi atau Touch ID.
+
+Atau hapus atribut karantina lewat Terminal setelah memindahkan aplikasi ke `/Applications`:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Thermal Studio.app"
+```
 
 ## Kotak teks dan perataan
 

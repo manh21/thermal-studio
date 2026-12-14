@@ -94,7 +94,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          notes="$(cat <<'EOF'
+          ### macOS First Launch (Open Anyway)
+
+          This macOS build is ad-hoc signed and not notarized with an Apple Developer ID, so macOS Gatekeeper may display *"Apple could not verify 'Thermal Studio' is free of malware..."* on first launch.
+
+          1. Click **Done** on the warning dialog.
+          2. Open **System Settings → Privacy & Security** and scroll to **Security**.
+          3. Click **Open Anyway** next to `"Thermal Studio" was blocked...` and authenticate.
+
+          Or clear the quarantine attribute in Terminal after moving the app to `/Applications`:
+
+          ```sh
+          xattr -dr com.apple.quarantine "/Applications/Thermal Studio.app"
+          ```
+          EOF
+          )"
           gh release create "$GITHUB_REF_NAME" Thermal-Studio-macOS-arm64.zip \
             Thermal-Studio-Windows-x64.zip SHA256SUMS.txt update.sig \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --notes "$notes" \
             --title "Thermal Studio $GITHUB_REF_NAME"
