@@ -1,0 +1,12 @@
+/target
+/dist
+.DS_Store
+/private/
+/exports/
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.key
+__pycache__/

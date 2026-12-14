@@ -1,0 +1,31 @@
+[package]
+name = "thermal-studio"
+version = "0.2.0"
+description = "Offline thermal label and receipt designer for macOS and Windows"
+license = "Apache-2.0"
+readme = "README.md"
+publish = false
+edition = "2024"
+
+[dependencies]
+rune = { path = "rune/crates/rune" }
+serde = {version="1", features=["derive"]}
+serde_json = "1"
+image = {version="0.25",default-features=false, features=["png","jpeg"]}
+fontdue = "0.9"
+qrcode = {version="0.14",default-features=false}
+code128 = "0.2"
+rfd = "0.15"
+
+[patch.crates-io]
+wgpu-hal = { path = "rune/vendor/wgpu-hal" }
+naga = { path = "rune/vendor/naga" }
+winit = { path = "rune/vendor/winit" }
+sctk-adwaita = { path = "rune/vendor/sctk-adwaita" }
+parley_engine = { path = "rune/vendor/parley_engine" }
+
+[profile.dev]
+debug = 0
+[profile.release]
+opt-level = 2
+strip = true
