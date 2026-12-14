@@ -7,13 +7,19 @@ Editor desktop offline untuk label dan struk thermal. Antarmuka menggunakan Rust
 1. Unduh ZIP yang sesuai di halaman **Releases** dan ekstrak. Buka Thermal Studio.app di macOS Apple Silicon atau Thermal-Studio.exe di Windows x64.
 2. Dari **Beranda**, pilih **+ Label** atau **+ Struk** untuk dokumen kosong, atau klik template untuk membuat salinan yang bisa diedit. Tersedia label barang, label tag, dua ukuran struk, resi dengan logo, resi reguler, Shopee, Tokopedia, dan TikTok Shop. Resi marketplace adalah contoh dengan data fiktif. Gunakan resi resmi platform untuk pengiriman sebenarnya.
 3. Pilih contoh ukuran di panel kanan. Mengganti contoh akan mengganti isi dokumen aktif. Gunakan Undo jika perlu. Riwayat Undo direset saat berpindah mode.
-4. Klik dua kali teks di kertas untuk langsung mengetik. Pilih objek atau namanya di daftar kiri untuk mengubah properti dari panel kanan. Teks mendukung satu baris per elemen. Tambahkan teks, garis, Code 128 ASCII, QR, PNG atau JPEG. Batas gambar di bawah 5 MB dan maksimum 4096 piksel per sisi.
-5. Geser elemen untuk mengatur posisi. Tarik sudut kanan bawah secara vertikal untuk ukuran huruf atau horizontal untuk lebar objek lain. Pada struk, gunakan **Naik** dan **Turun** untuk mengubah urutan. Geser latar untuk memindahkan kanvas dan pilih **Pas** untuk memusatkan.
+4. Klik dua kali teks di kertas untuk langsung mengetik. Pilih objek atau namanya di daftar kiri untuk mengubah properti dari panel kanan. Teks turun ke baris berikutnya saat mencapai batas kotak atau tepi kanan kertas. Tambahkan teks, garis, Code 128 ASCII, QR, PNG atau JPEG. Batas gambar di bawah 5 MB dan maksimum 4096 piksel per sisi.
+5. Geser elemen untuk mengatur posisi. Seret baris di panel kiri untuk mengubah urutan lapisan atau blok struk. Lepaskan di baris yang ditandai. **Undo** membatalkan perpindahan. Geser latar untuk memindahkan kanvas dan pilih **Pas** untuk memusatkan.
 6. Klik **Simpan** untuk menyimpan template JSON, termasuk gambar. **Buka JSON** mengimpor dokumen lama sebagai salinan lokal. Perubahan berikutnya tidak menimpa file asal.
+
+## Kotak teks dan perataan
+
+- Tarik sudut kanan bawah ke samping untuk mengatur lebar kotak atau ke atas dan bawah untuk mengubah ukuran huruf. **Lebar otomatis** mengembalikan batas ke tepi kertas dan teks ke rata kiri. Gunakan **Shift + Enter** untuk membuat baris baru saat mengetik.
+- **Rata teks** mengatur posisi teks dalam kotak. **Posisi di kertas** memindahkan seluruh elemen. Pada label, sisakan ruang di bawah teks panjang karena posisi elemen lain tetap. Pada struk, blok berikutnya bergeser otomatis.
+- **Snap** aktif secara bawaan. Saat elemen digeser mendekati tepi atau titik tengah kertas atau elemen lain, garis merah muda menunjukkan acuan perataan. Klik **Snap** untuk menonaktifkannya. Posisi disimpan dalam milimeter bulat.
 
 ## Resi dengan logo
 
-Pilih **Resi dengan logo** untuk label 100 × 150 mm dengan pengirim, penerima, tiga baris alamat, telepon, nomor pesanan, berat, jasa kirim, dan area logo. Hapus gambar dan nama toko contoh, lalu tambahkan logo PNG atau JPEG melalui **Gambar**. Gunakan data fiktif untuk contoh publik. File JSON menyertakan semua data alamat dan gambar.
+Pilih **Resi dengan logo** untuk label 100 × 150 mm dengan pengirim, penerima, satu kotak alamat, telepon, nomor pesanan, berat, jasa kirim, dan area logo. Hapus gambar dan nama toko contoh, lalu tambahkan logo PNG atau JPEG melalui **Gambar**. Gunakan data fiktif untuk contoh publik. File JSON menyertakan semua data alamat dan gambar.
 
 ## Edit langsung dan mode gambar
 

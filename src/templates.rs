@@ -320,9 +320,17 @@ fn branded_label() -> Doc {
             Item::new(Line, "", 7, 16, 86, false),
             Item::new(Text, "SHIP TO", 7, 19, 5, true),
             Item::new(Text, "Alya Putri", 7, 25, 8, true),
-            Item::new(Text, "Jl. Melati Raya No. 12, Blok A", 7, 37, 5, false),
-            Item::new(Text, "Kebon Jeruk, Jakarta Barat", 7, 43, 5, false),
-            Item::new(Text, "DKI Jakarta (11530)", 7, 49, 5, false),
+            Item {
+                text_width: Some(86),
+                ..Item::new(
+                    Text,
+                    "Jl. Melati Raya No. 12, Blok A, Kebon Jeruk, Jakarta Barat, DKI Jakarta (11530)",
+                    7,
+                    37,
+                    5,
+                    false,
+                )
+            },
             Item::new(Text, "Tel: +62 800 0000 0000", 7, 57, 5, false),
             Item::new(Line, "", 7, 65, 86, false),
             Item::new(

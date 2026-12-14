@@ -3778,7 +3778,7 @@ dependencies = [
 
 [[package]]
 name = "thermal-studio"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "code128",
  "ed25519-dalek",

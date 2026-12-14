@@ -2,7 +2,10 @@
 mod document;
 mod home;
 mod output;
+mod position;
 mod shortcuts;
+mod text_box;
+use text_box::Align;
 mod templates;
 mod update;
 use document::*;
@@ -26,6 +29,9 @@ struct State {
     zoom: f32,
     pan: (f32, f32),
     start: (f32, f32),
+    snap: bool,
+    guides: (Option<f32>, Option<f32>),
+    drop_target: Option<usize>,
     undo: Vec<Doc>,
     redo: Vec<Doc>,
     preview: Pixels,
@@ -47,6 +53,9 @@ impl Default for State {
             zoom: 1.,
             pan: (0., 0.),
             start: (0., 0.),
+            snap: true,
+            guides: (None, None),
+            drop_target: None,
             undo: vec![],
             redo: vec![],
             preview: Pixels::new(),
@@ -279,6 +288,11 @@ impl State {
                     match key {
                         "X" => i.x = (i.x + d).clamp(0, self.doc.width - 1),
                         "Y" => i.y = (i.y + d).clamp(0, self.doc.height - 1),
+                        "Lebar teks" => {
+                            let max = i.box_limit(self.doc.width, self.doc.height);
+                            i.text_width =
+                                Some((i.text_width.unwrap_or(max).min(max) + d).clamp(1, max))
+                        }
                         "Tebal" => i.bold = !i.bold,
                         _ => {
                             i.size =
@@ -322,6 +336,12 @@ fn main() {
                 s.home = false;
                 s.doc = Doc::sample(true);
                 s.sel = 0;
+                s.sync()
+            }),
+            ("wrapped", |s| {
+                s.home = false;
+                s.doc = templates::template(8);
+                s.sel = 4;
                 s.sync()
             }),
             ("label", |s| s.home = false),
@@ -429,7 +449,13 @@ fn layers(s: &State) -> El {
             Kind::Image => "IMG",
         };
         let title: String = if i.kind == Kind::Text {
-            i.value.chars().take(17).collect()
+            i.value
+                .lines()
+                .next()
+                .unwrap_or_default()
+                .chars()
+                .take(16)
+                .collect()
         } else {
             name(i.kind).into()
         };
@@ -444,7 +470,25 @@ fn layers(s: &State) -> El {
                 .radius(6.)
                 .fill(c(if active { MINT } else { WHITE }))
                 .hover(c(MINT))
-                .on_press(move |s: &mut State| s.select(n))
+                .border(if s.drop_target == Some(n) { 1.5 } else { 0. }, c(TEAL))
+                .on_drag(move |s: &mut State, d, _| {
+                    if matches!(d.phase, Phase::Down) {
+                        s.select(n);
+                        return;
+                    }
+                    let target = n
+                        .saturating_add_signed((d.dy / 38.).round() as isize)
+                        .min(s.doc.items.len().saturating_sub(1));
+                    if matches!(d.phase, Phase::Up) {
+                        s.drop_target = None;
+                        if !d.cancelled() && s.sel == n {
+                            s.move_layer(target)
+                        }
+                    } else {
+                        s.drop_target = (target != n).then_some(target)
+                    }
+                })
+                .child(small("⠿"))
                 .child(el().w(25.).center().child(label(
                     icon,
                     11.,
@@ -490,6 +534,33 @@ fn layers(s: &State) -> El {
                 }))
                 .child(btn("Contoh", false, |s| s.preset(false))),
         )
+}
+fn alignment_row(vertical: bool, text: Option<Align>) -> El {
+    let titles = if vertical {
+        ["Atas", "Tengah", "Bawah"]
+    } else {
+        ["Kiri", "Tengah", "Kanan"]
+    };
+    let mut buttons = row().gap(5.);
+    for (title, align) in titles
+        .into_iter()
+        .zip([Align::Left, Align::Center, Align::Right])
+    {
+        buttons = buttons.child(btn(title, text == Some(align), move |s| {
+            if text.is_some() {
+                s.checkpoint();
+                let item = &mut s.doc.items[s.sel];
+                item.align = align;
+                if item.text_width.is_none() && align != Align::Left {
+                    item.text_width = Some(item.box_limit(s.doc.width, s.doc.height))
+                }
+                s.refresh()
+            } else {
+                s.align_object(vertical, align)
+            }
+        }))
+    }
+    buttons
 }
 fn inspector(s: &State) -> El {
     let mut panel = col()
@@ -544,9 +615,10 @@ fn inspector(s: &State) -> El {
             panel = panel.child(
                 text_input(&s.edit, rune::tok::type_::BODY)
                     .key("value")
+                    .wrap_anywhere()
                     .label("Isi")
                     .w_full()
-                    .h(38.)
+                    .h(if i.kind == Kind::Text { 66. } else { 38. })
                     .px(9.)
                     .radius(6.)
                     .fill(c(PALE))
@@ -575,7 +647,29 @@ fn inspector(s: &State) -> El {
         }
         panel = panel.child(step("Ukuran", i.size));
         if i.kind == Kind::Text {
-            panel = panel.child(btn("Tebal", i.bold, |s| s.adjust("Tebal", 0)))
+            let limit = i.box_limit(s.doc.width, s.doc.height);
+            panel = panel
+                .child(step("Lebar teks", i.text_width.unwrap_or(limit).min(limit)))
+                .child(
+                    row()
+                        .gap(6.)
+                        .child(btn("Tebal", i.bold, |s| s.adjust("Tebal", 0)))
+                        .child(btn("Lebar otomatis", i.text_width.is_none(), |s| {
+                            s.checkpoint();
+                            let i = &mut s.doc.items[s.sel];
+                            i.text_width = None;
+                            i.align = Align::Left;
+                            s.refresh()
+                        })),
+                )
+                .child(head("RATA TEKS"))
+                .child(alignment_row(false, Some(i.align)))
+        }
+        panel = panel
+            .child(head("POSISI DI KERTAS"))
+            .child(alignment_row(false, None));
+        if !s.doc.receipt {
+            panel = panel.child(alignment_row(true, None))
         }
         panel = panel.child(
             row()
@@ -603,9 +697,13 @@ fn inspector(s: &State) -> El {
 impl State {
     fn reorder(&mut self, d: i32) {
         let n = self.sel.saturating_add_signed(d as isize);
+        self.move_layer(n)
+    }
+    fn move_layer(&mut self, n: usize) {
         if n != self.sel && n < self.doc.items.len() {
             self.checkpoint();
-            self.doc.items.swap(n, self.sel);
+            let item = self.doc.items.remove(self.sel);
+            self.doc.items.insert(n, item);
             self.sel = n;
             self.sync()
         }
@@ -647,10 +745,15 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
         let hh = bh as f32 * scale / 8.;
         if active && s.inline.is_some() && i.kind == Kind::Text {
             let font = (i.size as f32 * scale).clamp(13., 58.);
-            let field_h = (font * 1.35 + 6.).max(26.);
-            let field_w = (if i.rotation == 0 { ww } else { hh } + 32.)
-                .max(110.)
-                .min(width - 12.);
+            let limit = i.box_limit(s.doc.width, s.doc.height);
+            let field_w = if i.rotation == 0 {
+                i.text_width.unwrap_or(limit).min(limit) as f32 * scale + 10.
+            } else {
+                hh + 10.
+            }
+            .clamp(18., width - 12.);
+            let field_h = ((if i.rotation == 0 { hh } else { ww }).max(font * 1.35) + 8.)
+                .clamp(26., height - 12.);
             let xx = (left + x - 5.).clamp(4., width - field_w - 4.);
             let yy = (top + y - 3.).clamp(4., height - field_h - 4.);
             inline = Some(
@@ -659,8 +762,8 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
                     TextStyle::new(font, if i.bold { 700. } else { 400. }),
                 )
                 .key("inline")
+                .wrap_anywhere()
                 .label("Edit teks di kertas")
-                .single_line()
                 .absolute(xx, yy)
                 .size(field_w, field_h)
                 .px(5.)
@@ -714,10 +817,15 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
                     s.start = (i.x as f32, i.y as f32);
                     return;
                 }
-                let (x, y) = (
-                    ((s.start.0 + d.dx / scale).round() as i32).clamp(0, s.doc.width - 1),
-                    ((s.start.1 + d.dy / scale).round() as i32).clamp(0, s.doc.height - 1),
-                );
+                if d.data == 0. && d.dx.abs() < 2. && d.dy.abs() < 2. {
+                    s.guides = (None, None);
+                    return;
+                }
+                let (x, y) =
+                    s.drag_position(s.start.0 + d.dx / scale, s.start.1 + d.dy / scale, scale);
+                if matches!(d.phase, Phase::Up) {
+                    s.guides = (None, None)
+                }
                 let i = &s.doc.items[n];
                 if i.x == x && (s.doc.receipt || i.y == y) {
                     if matches!(d.phase, Phase::Up) {
@@ -756,13 +864,36 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
                         let i = &s.doc.items[n];
                         if matches!(d.phase, Phase::Down) {
                             d.data = i.size as f32;
+                            d.set_data_xy([if i.rotation == 0 { bw } else { bh } as f32 / 8., 0.]);
                             s.checkpoint();
                             return;
                         }
-                        let delta = if i.kind == Kind::Text { d.dy } else { d.dx };
-                        let size = (d.data + delta / scale).round() as i32;
-                        s.doc.items[n].size =
-                            size.clamp(1, if i.kind == Kind::Text { 24 } else { 108 });
+                        let (along, across) = if i.rotation == 0 {
+                            (d.dx, d.dy)
+                        } else {
+                            (d.dy, d.dx)
+                        };
+                        if i.kind == Kind::Text && d.data_xy()[1] == 0. {
+                            if along.abs().max(across.abs()) < 2. {
+                                return;
+                            }
+                            d.set_data_xy([
+                                d.data_xy()[0],
+                                if along.abs() > across.abs() { 1. } else { -1. },
+                            ]);
+                        }
+                        if i.kind == Kind::Text && d.data_xy()[1] > 0. {
+                            let start = d.data_xy()[0];
+
+                            let width = ((start + along / scale).round() as i32)
+                                .clamp(1, i.box_limit(s.doc.width, s.doc.height));
+                            s.doc.items[n].text_width = Some(width);
+                        } else {
+                            let delta = if i.kind == Kind::Text { across } else { along };
+                            let size = (d.data + delta / scale).round() as i32;
+                            s.doc.items[n].size =
+                                size.clamp(1, if i.kind == Kind::Text { 24 } else { 108 });
+                        }
                         if matches!(d.phase, Phase::Up) {
                             s.refresh()
                         } else {
@@ -775,6 +906,12 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
     bg = bg.child(
         small(format!("{} × {} mm", s.doc.width, (h / scale).round())).absolute(left, top - 24.),
     );
+    if let Some(x) = s.guides.0 {
+        paper = paper.child(el().absolute(x * scale, 0.).size(1., h).fill(c(0xd93881)))
+    }
+    if let Some(y) = s.guides.1 {
+        paper = paper.child(el().absolute(0., y * scale).size(w, 1.).fill(c(0xd93881)))
+    }
     let stage = bg.child(paper);
     if let Some(field) = inline {
         stage.child(field)
@@ -876,6 +1013,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     }
     bar = bar
         .child(spacer())
+        .child(btn("Snap", s.snap, |s| s.snap = !s.snap))
         .child(btn("Undo", false, |s| s.history(true)))
         .child(btn("Redo", false, |s| s.history(false)))
         .child(el().w(12.))

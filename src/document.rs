@@ -1,3 +1,4 @@
+use crate::text_box::Align;
 use fontdue::Font;
 use image::{GrayImage, Luma};
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,10 @@ pub struct Item {
     pub bold: bool,
     #[serde(default)]
     pub rotation: i8,
+    #[serde(default)]
+    pub text_width: Option<i32>,
+    #[serde(default)]
+    pub align: Align,
     #[serde(default)]
     pub height_mm: Option<i32>,
     #[serde(default)]
@@ -50,6 +55,8 @@ impl Item {
             size,
             bold,
             rotation: 0,
+            text_width: None,
+            align: Align::Left,
             height_mm: None,
             field: None,
             dotted: false,
@@ -155,6 +162,7 @@ impl Doc {
                     || !(0..=108).contains(&i.x)
                     || !(0..=500).contains(&i.y)
                     || i.value.len() > 2048
+                    || i.text_width.is_some_and(|w| !(1..=500).contains(&w))
                     || i.height_mm.is_some_and(|h| !(1..=500).contains(&h))
                     || !(-1..=1).contains(&i.rotation)
                     || (i.rotation != 0 && !matches!(i.kind, Kind::Text | Kind::Line))
@@ -185,17 +193,8 @@ impl Doc {
                     (i.size * 8, (i.size * 8 * b as i32 / a as i32).max(1))
                 }
                 Kind::Text => {
-                    let f = font(i.bold)?;
-                    let px = i.size.min(24) as f32 * 8.;
-                    (
-                        (i.value
-                            .chars()
-                            .map(|c| f.metrics(c, px).advance_width)
-                            .sum::<f32>()
-                            .ceil() as i32)
-                            .max(16),
-                        (px * 1.2) as i32,
-                    )
+                    let text = i.text_box(self.width, self.height)?;
+                    (text.width, text.line_height * text.lines.len() as i32)
                 }
             };
             let (w, h) = if i.rotation != 0 { (h, w) } else { (w, h) };
@@ -229,28 +228,31 @@ impl Doc {
             match i.kind {
                 Kind::Text => {
                     let f = font(i.bold)?;
-                    let mut pos = 0.;
                     let px = i.size.min(24) * 8;
-                    for c in i.value.chars() {
-                        if pos as i32
-                            >= if i.rotation == 0 {
-                                self.width * 8 - x
-                            } else {
-                                height * 8 - y
-                            }
-                        {
+                    let text = i.text_box(self.width, self.height)?;
+                    for (line, (content, advance)) in text.lines.iter().enumerate() {
+                        let baseline = line as i32 * text.line_height + px;
+                        if i.rotation == 0 && y + baseline - px >= height * 8 {
                             break;
                         }
-                        let (m, bits) = f.rasterize(c, px as f32);
-                        for (j, v) in bits.iter().enumerate() {
-                            if *v >= 128 {
-                                ink(
-                                    pos as i32 + m.xmin + (j % m.width) as i32,
-                                    px - m.ymin - m.height as i32 + (j / m.width) as i32,
-                                )
+                        let extra = text.width as f32 - advance;
+                        let mut pos = match i.align {
+                            Align::Left => 0.,
+                            Align::Center => extra / 2.,
+                            Align::Right => extra,
+                        };
+                        for c in content.chars() {
+                            let (m, bits) = f.rasterize(c, px as f32);
+                            for (j, v) in bits.iter().enumerate() {
+                                if *v >= 128 {
+                                    ink(
+                                        pos as i32 + m.xmin + (j % m.width) as i32,
+                                        baseline - m.ymin - m.height as i32 + (j / m.width) as i32,
+                                    )
+                                }
                             }
+                            pos += m.advance_width;
                         }
-                        pos += m.advance_width;
                     }
                 }
                 Kind::Line => {
