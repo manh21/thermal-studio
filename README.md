@@ -15,6 +15,17 @@ Editor desktop offline untuk label dan struk thermal. Antarmuka menggunakan Rust
 
 Pilih **Resi dengan logo** untuk label 100 × 150 mm dengan pengirim, penerima, tiga baris alamat, telepon, nomor pesanan, berat, jasa kirim, dan area logo. Hapus gambar dan nama toko contoh, lalu tambahkan logo PNG atau JPEG melalui **Gambar**. Gunakan data fiktif untuk contoh publik. File JSON menyertakan semua data alamat dan gambar.
 
+## Pembaruan aplikasi
+
+Mulai versi 0.3.0, build rilis memeriksa [rilis stabil terbaru](https://github.com/manh21/thermal-studio/releases/latest) saat dibuka. Saat aplikasi sudah terbaru atau belum ada rilis, pemeriksaan berikutnya menunggu 24 jam. Periksa kapan saja dengan **Cek pembaruan** di bawah Beranda. Aplikasi tetap bisa dipakai offline.
+
+- **Cek otomatis** aktif secara bawaan dan bisa dimatikan. Pemeriksaan menghubungi GitHub dengan versi aplikasi. Isi dokumen dan informasi printer tidak dikirim.
+- **Unduh otomatis** tersedia jika cek otomatis aktif. Opsi ini mati secara bawaan. Klik **Unduh** untuk mengambil paket secara manual.
+- Setelah verifikasi tanda tangan Ed25519 dan SHA-256 berhasil, klik **Pasang dan mulai ulang** di Beranda lalu konfirmasi. Aplikasi tidak akan menutup editor secara otomatis. Unduhan sementara dapat perlu diunduh ulang setelah keluar.
+- Jalankan aplikasi dari folder yang bisa ditulis, di luar ZIP. macOS memerlukan paket .app Apple Silicon. Windows x64 memerlukan curl.exe dan tar.exe bawaan sistem. Jika pemasangan gagal, gunakan ZIP dari Releases. Dokumen tersimpan terpisah dari aplikasi.
+
+Pengguna versi sebelumnya perlu memasang versi 0.3.0 atau yang lebih baru secara manual satu kali.
+
 ## Template Shopee
 
 Pilih Shopee di beranda untuk membuat resi 100 × 150 mm. Edit nomor resi pada layer pertama untuk memperbarui seluruh nomor di tepi dan kedua barcode Code 128. Nomor pesanan terhubung ke baris Pesan. Sesuaikan kolom produk dan alamat secara manual. Untuk desain lama, buat salinan dari galeri agar menggunakan tata letak terbaru.
@@ -76,10 +87,11 @@ cargo run --locked -- --scene shopee --snap target/shopee.png
 - src/templates.rs berisi desain bawaan dengan data contoh.
 - src/home.rs mengelola galeri dan riwayat lokal.
 - src/shortcuts.rs menangani perintah keyboard.
+- src/update.rs memeriksa rilis, memverifikasi paket, dan memasang pembaruan.
 
 ## Pengujian dan rilis
 
-GitHub Actions memeriksa format dan menjalankan tes di macOS serta Windows pada push dan pull request. Push ke branch dan pemicu manual juga menghasilkan ZIP untuk kedua platform. Push tag stabil seperti `v0.2.0` menghasilkan GitHub Release setelah kedua platform lulus. Versi tag wajib sesuai versi di Cargo.toml. Lihat [panduan publikasi](RELEASING.md) untuk langkah awal, verifikasi paket, dan penanganan kegagalan.
+GitHub Actions memeriksa format dan menjalankan tes di macOS serta Windows pada push dan pull request. Push ke branch dan pemicu manual juga menghasilkan ZIP untuk kedua platform. Push tag stabil seperti `v0.3.0` menghasilkan GitHub Release setelah kedua platform lulus. Versi tag wajib sesuai versi di Cargo.toml. Lihat [panduan publikasi](RELEASING.md) untuk langkah awal, verifikasi paket, dan penanganan kegagalan.
 
 Kontribusi kode dan laporan bug dipersilakan. Baca [panduan kontribusi](CONTRIBUTING.md) sebelum mengirim perubahan.
 

@@ -4,6 +4,7 @@ mod home;
 mod output;
 mod shortcuts;
 mod templates;
+mod update;
 use document::*;
 use rfd::FileDialog;
 use rune::{
@@ -12,6 +13,7 @@ use rune::{
 };
 
 struct State {
+    updater: update::Updater,
     home: bool,
     library: home::Library,
     clipboard: Option<Item>,
@@ -30,6 +32,7 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         let mut s = Self {
+            updater: Default::default(),
             home: false,
             library: Default::default(),
             clipboard: None,
@@ -239,6 +242,8 @@ fn main() {
     let app = rune::App::new(AppSpec::<State> {
         min_size: Some((980., 680.)),
         on_key: Some(shortcuts::key),
+        setup: Some(update::setup),
+        poll: Some(update::poll),
         scenes: &[
             ("receipt", |s| {
                 s.home = false;

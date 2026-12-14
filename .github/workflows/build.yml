@@ -69,19 +69,32 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            assets
+            scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           merge-multiple: true
-      - name: Verify both packages and publish
+      - name: Verify and sign both packages
         working-directory: packages
         env:
-          GH_TOKEN: ${{ github.token }}
+          THERMAL_UPDATE_KEY: ${{ secrets.THERMAL_UPDATE_KEY }}
         run: |
           set -euo pipefail
           files=(Thermal-Studio-macOS-arm64.zip Thermal-Studio-Windows-x64.zip)
           for file in "${files[@]}"; do unzip -tq "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS.txt \
+          printf '%s\n' "$THERMAL_UPDATE_KEY" | bash ../scripts/sign-update.sh "$GITHUB_REF_NAME"
+      - name: Publish signed release
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Thermal-Studio-macOS-arm64.zip \
+            Thermal-Studio-Windows-x64.zip SHA256SUMS.txt update.sig \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
             --title "Thermal Studio $GITHUB_REF_NAME"

@@ -387,6 +387,8 @@ pub fn view(s: &State, width: f32, header: El) -> El {
         .child(top)
         .child(rule())
         .child(body.child(list))
+        .child(rule())
+        .child(update::bar(s).px(26.).fill(c(WHITE)))
 }
 
 #[cfg(test)]
