@@ -27,6 +27,8 @@ pub struct Item {
     pub field: Option<String>,
     #[serde(default)]
     pub dotted: bool,
+    #[serde(default)]
+    pub grayscale: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub png: Vec<u8>,
 }
@@ -51,6 +53,7 @@ impl Item {
             height_mm: None,
             field: None,
             dotted: false,
+            grayscale: false,
             png: vec![],
         }
     }
@@ -310,8 +313,18 @@ impl Doc {
                         )
                         .to_luma_alpha8();
                     for (a, b, p) in img.enumerate_pixels() {
-                        if (255 - p[0]) as u16 * p[1] as u16 > 32385 {
-                            ink(a as i32, b as i32)
+                        // Composite transparent pixels over white paper and preserve
+                        // existing darker marks when multiple layers overlap.
+                        let density = (255 - p[0]) as u16 * p[1] as u16;
+                        let tone = if i.grayscale {
+                            255 - ((density + 127) / 255) as u8
+                        } else if density > 32385 {
+                            0
+                        } else {
+                            255
+                        };
+                        if let Some(pixel) = out.get_pixel_mut_checked(x as u32 + a, y as u32 + b) {
+                            pixel[0] = pixel[0].min(tone);
                         }
                     }
                 }

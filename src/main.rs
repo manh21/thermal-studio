@@ -21,6 +21,8 @@ struct State {
     other: Doc,
     sel: usize,
     edit: TextEdit,
+    inline: Option<String>,
+    choosing_image: bool,
     zoom: f32,
     pan: (f32, f32),
     start: (f32, f32),
@@ -40,6 +42,8 @@ impl Default for State {
             other: Doc::sample(true),
             sel: 6,
             edit: Default::default(),
+            inline: None,
+            choosing_image: false,
             zoom: 1.,
             pan: (0., 0.),
             start: (0., 0.),
@@ -54,6 +58,8 @@ impl Default for State {
 }
 impl State {
     fn select(&mut self, n: usize) {
+        self.inline = None;
+        self.choosing_image = false;
         self.sel = n.min(self.doc.items.len().saturating_sub(1));
         self.edit.replace_text(
             self.doc
@@ -143,7 +149,53 @@ impl State {
             self.sync()
         }
     }
-    fn add(&mut self, k: Kind) {
+    fn begin_text(&mut self, tx: &mut rune::Tx) {
+        if self
+            .doc
+            .items
+            .get(self.sel)
+            .is_some_and(|i| i.kind == Kind::Text)
+        {
+            self.inline = Some(self.edit.text.clone());
+            self.edit.set_selection(0, self.edit.text.len());
+            tx.focus("inline", false);
+        }
+    }
+    fn change_inline(&mut self) {
+        let Some(original) = &self.inline else { return };
+        if self.doc.items[self.sel].value == *original {
+            self.checkpoint()
+        }
+        self.doc.edit_value(self.sel, &self.edit.text);
+        self.library.changed = true;
+        self.refresh()
+    }
+    fn finish_inline(&mut self, cancel: bool) {
+        if let Some(original) = self.inline.take() {
+            if cancel && self.doc.items[self.sel].value != original {
+                self.doc.edit_value(self.sel, &original);
+                if self.undo.last() == Some(&self.doc) {
+                    self.undo.pop();
+                }
+                self.library.changed = true;
+                self.sync()
+            }
+        }
+    }
+    fn image_mode(&mut self, gray: bool) {
+        if self
+            .doc
+            .items
+            .get(self.sel)
+            .is_some_and(|i| i.kind == Kind::Image && i.grayscale != gray)
+        {
+            self.checkpoint();
+            self.doc.items[self.sel].grayscale = gray;
+            self.refresh();
+        }
+    }
+    fn add(&mut self, k: Kind, gray: bool) {
+        self.choosing_image = false;
         if self.doc.items.len() >= 200 {
             return;
         }
@@ -163,6 +215,7 @@ impl State {
             false,
         );
         if k == Kind::Image {
+            i.grayscale = gray;
             let Some(path) = FileDialog::new()
                 .add_filter("Gambar", &["png", "jpg", "jpeg"])
                 .pick_file()
@@ -175,6 +228,26 @@ impl State {
                     self.status = "Gambar maksimal 5 MB".into();
                     return;
                 }
+            }
+        }
+        if k == Kind::Image {
+            let dimensions = image::ImageReader::new(std::io::Cursor::new(&i.png))
+                .with_guessed_format()
+                .ok()
+                .and_then(|r| r.into_dimensions().ok());
+            let Some((width @ 1..=4096, height @ 1..=4096)) = dimensions else {
+                self.status = "Gunakan PNG atau JPEG valid, maksimal 4096 px per sisi".into();
+                return;
+            };
+            if !self.doc.receipt {
+                i.size = i
+                    .size
+                    .min((self.doc.height - 2) * width as i32 / height as i32);
+                if i.size < 1 {
+                    self.status = "Gambar terlalu tinggi untuk label ini".into();
+                    return;
+                }
+                i.y = (self.doc.height - i.size * height as i32 / width as i32) / 2;
             }
         }
         self.checkpoint();
@@ -252,6 +325,14 @@ fn main() {
                 s.sync()
             }),
             ("label", |s| s.home = false),
+            ("inline", |s| {
+                s.home = false;
+                s.inline = Some(s.edit.text.clone());
+            }),
+            ("image-modes", |s| {
+                s.home = false;
+                s.choosing_image = true;
+            }),
             ("shopee", |s| {
                 s.home = false;
                 s.doc = templates::template(4);
@@ -294,6 +375,9 @@ fn rule() -> El {
     el().w_full().h(1.).fill(c(EDGE))
 }
 fn btn(t: &str, active: bool, f: impl Fn(&mut State) + 'static) -> El {
+    button(t, active).on_press(f)
+}
+fn button(t: &str, active: bool) -> El {
     el().label(t.to_string())
         .role("button")
         .focusable(true)
@@ -304,7 +388,6 @@ fn btn(t: &str, active: bool, f: impl Fn(&mut State) + 'static) -> El {
         .fill(c(if active { TEAL } else { WHITE }))
         .border(1., c(if active { TEAL } else { EDGE }))
         .hover(c(if active { 0x006653 } else { PALE }))
-        .on_press(f)
         .child(label(t, 12., 600., if active { WHITE } else { INK }))
 }
 fn step(k: &'static str, v: i32) -> El {
@@ -447,7 +530,17 @@ fn inspector(s: &State) -> El {
             "ELEMEN   /   {}",
             name(i.kind).to_uppercase()
         )));
-        if matches!(i.kind, Kind::Text | Kind::QR | Kind::Barcode) {
+        if i.kind == Kind::Image {
+            panel = panel.child(head("MODE GAMBAR")).child(
+                row()
+                    .gap(6.)
+                    .child(btn("Hitam putih", !i.grayscale, |s| s.image_mode(false)))
+                    .child(btn("Grayscale", i.grayscale, |s| s.image_mode(true))),
+            );
+        }
+        if s.inline.is_some() {
+            panel = panel.child(small("Enter  Simpan    •    Esc  Batal"));
+        } else if matches!(i.kind, Kind::Text | Kind::QR | Kind::Barcode) {
             panel = panel.child(
                 text_input(&s.edit, rune::tok::type_::BODY)
                     .key("value")
@@ -544,6 +637,7 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
         .fill(c(WHITE))
         .shadow(6., 18., c(INK).alpha(0.16))
         .pixels(&s.preview);
+    let mut inline = None;
     for (n, (y, bw, bh)) in boxes.into_iter().enumerate() {
         let i = &s.doc.items[n];
         let active = n == s.sel;
@@ -551,12 +645,69 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
         let y = y as f32 * scale;
         let ww = bw as f32 * scale / 8.;
         let hh = bh as f32 * scale / 8.;
+        if active && s.inline.is_some() && i.kind == Kind::Text {
+            let font = (i.size as f32 * scale).clamp(13., 58.);
+            let field_h = (font * 1.35 + 6.).max(26.);
+            let field_w = (if i.rotation == 0 { ww } else { hh } + 32.)
+                .max(110.)
+                .min(width - 12.);
+            let xx = (left + x - 5.).clamp(4., width - field_w - 4.);
+            let yy = (top + y - 3.).clamp(4., height - field_h - 4.);
+            inline = Some(
+                text_input(
+                    &s.edit,
+                    TextStyle::new(font, if i.bold { 700. } else { 400. }),
+                )
+                .key("inline")
+                .label("Edit teks di kertas")
+                .single_line()
+                .absolute(xx, yy)
+                .size(field_w, field_h)
+                .px(5.)
+                .radius(3.)
+                .fill(c(WHITE))
+                .border(1.5, c(TEAL))
+                .color(c(INK))
+                .frame_motion(rune::Curve::Instant)
+                .on_edit(|s: &mut State| &mut s.edit)
+                .on_input_change(|s: &mut State, _| s.change_inline())
+                .on_submit(|s: &mut State, tx| {
+                    s.finish_inline(false);
+                    tx.blur()
+                })
+                .on_input_key(|s: &mut State, e, tx| {
+                    if e.key == rune::Key::Escape {
+                        s.finish_inline(true);
+                        tx.blur();
+                        true
+                    } else {
+                        false
+                    }
+                })
+                .on_focus_change(|s: &mut State, focused, _| {
+                    if !focused {
+                        s.finish_inline(false)
+                    }
+                }),
+            );
+            continue;
+        }
         let mut hit = el()
             .key(format!("object{n}"))
             .absolute(x - 2., y - 2.)
             .size(ww + 4., hh + 4.)
             .hover(c(TEAL).alpha(0.09))
-            .on_drag(move |s: &mut State, d, _| {
+            .on_drag(move |s: &mut State, d, tx| {
+                if matches!(d.phase, Phase::Up)
+                    && d.clicks == 2
+                    && d.dx.abs() < 3.
+                    && d.dy.abs() < 3.
+                    && s.sel == n
+                    && s.doc.items[n].kind == Kind::Text
+                {
+                    s.begin_text(tx);
+                    return;
+                }
                 if matches!(d.phase, Phase::Down) {
                     s.select(n);
                     let i = &s.doc.items[n];
@@ -624,7 +775,12 @@ fn canvas(s: &State, width: f32, height: f32) -> El {
     bg = bg.child(
         small(format!("{} × {} mm", s.doc.width, (h / scale).round())).absolute(left, top - 24.),
     );
-    bg.child(paper)
+    let stage = bg.child(paper);
+    if let Some(field) = inline {
+        stage.child(field)
+    } else {
+        stage
+    }
 }
 fn header(cx: &Cx<State>, home: bool) -> El {
     #[cfg(target_os = "macos")]
@@ -690,10 +846,33 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .center_y()
         .px(18.)
         .gap(6.)
-        .fill(c(WHITE))
-        .child(head("TAMBAH  "));
-    for k in [Kind::Text, Kind::Barcode, Kind::QR, Kind::Image, Kind::Line] {
-        bar = bar.child(btn(name(k), false, move |s| s.add(k)))
+        .fill(c(WHITE));
+    if s.choosing_image {
+        bar = bar
+            .child(head("GAMBAR"))
+            .child(btn("Hitam putih", false, |s| s.add(Kind::Image, false)))
+            .child(btn("Grayscale", false, |s| s.add(Kind::Image, true)))
+            .child(btn("Batal", false, |s| s.choosing_image = false));
+    } else {
+        bar = bar.child(head("TAMBAH  "));
+        bar = bar.child(button("Teks", false).key("add-text").on_press(
+            |s: &mut State, tx: &mut rune::Tx| {
+                let before = s.doc.items.len();
+                s.add(Kind::Text, false);
+                if s.doc.items.len() > before {
+                    s.begin_text(tx)
+                }
+            },
+        ));
+        for k in [Kind::Barcode, Kind::QR, Kind::Image, Kind::Line] {
+            bar = bar.child(btn(name(k), false, move |s| {
+                if k == Kind::Image {
+                    s.choosing_image = true
+                } else {
+                    s.add(k, false)
+                }
+            }))
+        }
     }
     bar = bar
         .child(spacer())
@@ -726,7 +905,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(small("Profil XP-420B    /    203 dpi"))
         .child(spacer())
         .child(small(if s.status.is_empty() {
-            "Panah  Geser    •    Shift  5 mm    •    Cmd/Ctrl + C / V / D  Salin / Tempel / Duplikat    •    Delete  Hapus".into()
+            "Klik dua kali untuk edit teks    •    Panah  Geser    •    Cmd/Ctrl + D  Duplikat    •    Delete  Hapus".into()
         } else {
             s.status.chars().take(96).collect::<String>()
         }));

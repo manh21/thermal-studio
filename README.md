@@ -7,13 +7,19 @@ Editor desktop offline untuk label dan struk thermal. Antarmuka menggunakan Rust
 1. Unduh ZIP yang sesuai di halaman **Releases** dan ekstrak. Buka Thermal Studio.app di macOS Apple Silicon atau Thermal-Studio.exe di Windows x64.
 2. Dari **Beranda**, pilih **+ Label** atau **+ Struk** untuk dokumen kosong, atau klik template untuk membuat salinan yang bisa diedit. Tersedia label barang, label tag, dua ukuran struk, resi dengan logo, resi reguler, Shopee, Tokopedia, dan TikTok Shop. Resi marketplace adalah contoh dengan data fiktif. Gunakan resi resmi platform untuk pengiriman sebenarnya.
 3. Pilih contoh ukuran di panel kanan. Mengganti contoh akan mengganti isi dokumen aktif. Gunakan Undo jika perlu. Riwayat Undo direset saat berpindah mode.
-4. Klik objek atau namanya di daftar kiri, lalu edit nilainya di panel kanan. Teks mendukung satu baris per elemen. Tambahkan teks, garis, Code 128 ASCII, QR, PNG atau JPEG. Batas gambar di bawah 5 MB dan maksimum 4096 piksel per sisi.
+4. Klik dua kali teks di kertas untuk langsung mengetik. Pilih objek atau namanya di daftar kiri untuk mengubah properti dari panel kanan. Teks mendukung satu baris per elemen. Tambahkan teks, garis, Code 128 ASCII, QR, PNG atau JPEG. Batas gambar di bawah 5 MB dan maksimum 4096 piksel per sisi.
 5. Geser elemen untuk mengatur posisi. Tarik sudut kanan bawah secara vertikal untuk ukuran huruf atau horizontal untuk lebar objek lain. Pada struk, gunakan **Naik** dan **Turun** untuk mengubah urutan. Geser latar untuk memindahkan kanvas dan pilih **Pas** untuk memusatkan.
 6. Klik **Simpan** untuk menyimpan template JSON, termasuk gambar. **Buka JSON** mengimpor dokumen lama sebagai salinan lokal. Perubahan berikutnya tidak menimpa file asal.
 
 ## Resi dengan logo
 
 Pilih **Resi dengan logo** untuk label 100 × 150 mm dengan pengirim, penerima, tiga baris alamat, telepon, nomor pesanan, berat, jasa kirim, dan area logo. Hapus gambar dan nama toko contoh, lalu tambahkan logo PNG atau JPEG melalui **Gambar**. Gunakan data fiktif untuk contoh publik. File JSON menyertakan semua data alamat dan gambar.
+
+## Edit langsung dan mode gambar
+
+- Klik **Teks** untuk langsung mengetik di kertas. Untuk mengubah teks yang sudah ada, klik dua kali pada teks atau pilih layer teks lalu tekan **Enter**. Tekan **Enter** atau klik di luar kotak untuk menyelesaikan pengeditan. **Esc** mengembalikan teks awal. Satu sesi mengetik dapat dibatalkan dengan satu Undo.
+- Klik **Gambar** lalu pilih **Hitam putih** untuk dua warna murni atau **Grayscale** untuk mempertahankan gradasi abu-abu. Pilih PNG atau JPEG. Mode masing-masing gambar bisa diganti di panel kanan tanpa mengimpor ulang. Template lama tetap memakai hitam putih.
+- Pratinjau, PNG, dan PDF mempertahankan tingkat abu-abu. Pencetakan dan ekspor TSPL menyimulasikan abu-abu dengan pola titik hitam (dithering). Teks dan barcode tetap hitam pekat. JSON menyimpan gambar asli berwarna beserta pilihan mode.
 
 ## Pembaruan aplikasi
 
@@ -53,7 +59,7 @@ Pilih layer di daftar kiri atau klik objek di kanvas. Saat mengedit teks, shortc
 - **Cetak…** membuka dialog cetak sistem menggunakan driver printer. Pilih ukuran media yang sama dengan desain dan periksa scaling, margin, serta tipe media. Gunakan 100% bila tersedia. Printer lain dapat digunakan melalui driver sistem, dengan raster tetap 8 dot/mm.
 - **Cetak USB XP-420B…** di macOS mencari antrean CUPS USB Xprinter XP-420B pertama dan meminta konfirmasi sebelum mengirim satu pekerjaan TSPL mentah. Printer harus terpasang di sistem. Dukungan raw tergantung konfigurasi CUPS. Status dikirim hanya menunjukkan penerimaan oleh antrean.
 - **TSPL** mengekspor data biner untuk printer yang kompatibel. Sesuaikan gap dengan celah label fisik. Struk memakai media continuous dengan gap nol. Pastikan kertas sesuai sebelum mencetak.
-- **PNG** menghasilkan gambar monokrom, misalnya 800 × 1200 piksel untuk 100 × 150 mm. **PDF** dan dialog cetak memerlukan kedua sisi minimal 25,4 mm. Elemen yang keluar dari kertas harus disesuaikan sebelum ekspor atau cetak.
+- **PNG** menghasilkan gambar hitam putih atau grayscale, misalnya 800 × 1200 piksel untuk 100 × 150 mm. **PDF** dan dialog cetak memerlukan kedua sisi minimal 25,4 mm. Elemen yang keluar dari kertas harus disesuaikan sebelum ekspor atau cetak.
 - Validasi awal dengan satu lembar. Ukur hasil cetak dan pindai barcode sebelum mencetak banyak salinan. Mode struk memakai teks manual, tanpa perhitungan kasir otomatis.
 
 ## Pengembangan
@@ -91,7 +97,7 @@ cargo run --locked -- --scene shopee --snap target/shopee.png
 
 ## Pengujian dan rilis
 
-GitHub Actions memeriksa format dan menjalankan tes di macOS serta Windows pada push dan pull request. Push ke branch dan pemicu manual juga menghasilkan ZIP untuk kedua platform. Push tag stabil seperti `v0.3.0` menghasilkan GitHub Release setelah kedua platform lulus. Versi tag wajib sesuai versi di Cargo.toml. Lihat [panduan publikasi](RELEASING.md) untuk langkah awal, verifikasi paket, dan penanganan kegagalan.
+GitHub Actions memeriksa format dan menjalankan tes di macOS serta Windows pada push dan pull request. Push ke branch dan pemicu manual juga menghasilkan ZIP untuk kedua platform. Push tag stabil seperti `v0.4.0` menghasilkan GitHub Release setelah kedua platform lulus. Versi tag wajib sesuai versi di Cargo.toml. Lihat [panduan publikasi](RELEASING.md) untuk langkah awal, verifikasi paket, dan penanganan kegagalan.
 
 Kontribusi kode dan laporan bug dipersilakan. Baca [panduan kontribusi](CONTRIBUTING.md) sebelum mengirim perubahan.
 

@@ -56,8 +56,13 @@ pub fn key(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
     if s.home || tx.text_focused() || e.mods.alt {
         return false;
     }
+    if s.choosing_image && e.key == Key::Escape {
+        s.choosing_image = false;
+        return true;
+    }
     let step = if e.mods.shift { 5 } else { 1 };
     match e.key {
+        Key::Enter => s.begin_text(tx),
         Key::Command('c') => {
             if let Some(i) = s.doc.items.get(s.sel) {
                 s.clipboard = Some(i.clone());
@@ -156,5 +161,65 @@ mod tests {
         rt.key(Key::Down.into());
         rt.frame(0.016);
         assert_eq!(rt.state.doc.items[1].value, "KEDAI SORE");
+    }
+
+    #[test]
+    fn paper_double_click_type_enter_and_undo() {
+        let mut rt = editor();
+        let (x, y) = rt.find("object6").unwrap();
+        for _ in 0..2 {
+            rt.pointer_down(x, y);
+            rt.pointer_up(x, y);
+            rt.frame(0.04);
+        }
+        assert!(rt.find("inline").is_some());
+        rt.paste("Dina");
+        rt.frame(0.016);
+        assert_eq!(rt.state.doc.items[6].value, "Dina");
+        rt.paste(" Sari");
+        rt.frame(0.016);
+        rt.key(Key::Enter.into());
+        rt.frame(0.016);
+        assert!(rt.find("inline").is_none());
+        assert_eq!(rt.state.doc.items[6].value, "Dina Sari");
+        rt.key(Key::Command('z').into());
+        rt.frame(0.016);
+        assert_eq!(rt.state.doc.items[6].value, "Alya Putri");
+    }
+    #[test]
+    fn paper_edit_escape_and_click_outside() {
+        let mut rt = editor();
+        rt.state.switch();
+        rt.frame(0.016);
+        rt.key(Key::Enter.into());
+        rt.frame(0.016);
+        rt.paste("Test");
+        rt.frame(0.016);
+        assert_eq!(rt.state.doc.items[0].value, "Test");
+        rt.key(Key::Escape.into());
+        rt.frame(0.016);
+        assert!(rt.state.inline.is_none());
+        assert_eq!(rt.state.doc.items[0].value, "KEDAI SORE");
+        rt.key(Key::Enter.into());
+        rt.frame(0.016);
+        rt.paste("Toko");
+        rt.frame(0.016);
+        rt.pointer_down(245., 220.);
+        rt.pointer_up(245., 220.);
+        rt.frame(0.016);
+        assert!(rt.state.inline.is_none());
+        assert_eq!(rt.state.doc.items[0].value, "Toko");
+    }
+
+    #[test]
+    fn newly_added_text_is_ready_to_type() {
+        let mut rt = editor();
+        let (x, y) = rt.find("add-text").unwrap();
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(0.016);
+        rt.paste("New item");
+        rt.frame(0.016);
+        assert_eq!(rt.state.doc.items.last().unwrap().value, "New item");
     }
 }

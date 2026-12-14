@@ -17,7 +17,7 @@ Job rilis membutuhkan repository secret **THERMAL_UPDATE_KEY** berisi kunci priv
 
 Untuk fork independen, ubah URL API dan unduhan di src/update.rs. Buat pasangan kunci sendiri sebelum membagikan build pertama. Gunakan OpenSSL 3, jalur privat di luar repositori, dan target repositori fork saat menyimpan secret. Jangan menimpa kunci produksi.
 
-Tanda tangan melindungi isi persis tag (misalnya `v0.3.0`), satu karakter LF, lalu byte asli SHA256SUMS.txt. Pertahankan nama kedua ZIP. Setelah kedua paket, checksum, dan update.sig tersedia di dist, jalankan `cargo test --locked local_release -- --ignored` untuk memvalidasi keduanya dan menguji pemasangan platform lokal dalam direktori sementara.
+Tanda tangan melindungi isi persis tag (misalnya `v0.4.0`), satu karakter LF, lalu byte asli SHA256SUMS.txt. Pertahankan nama kedua ZIP. Setelah kedua paket, checksum, dan update.sig tersedia di dist, jalankan `cargo test --locked local_release -- --ignored` untuk memvalidasi keduanya dan menguji pemasangan platform lokal dalam direktori sementara.
 
 ## Rilis stabil
 
@@ -26,9 +26,9 @@ Tanda tangan melindungi isi persis tag (misalnya `v0.3.0`), satu karakter LF, la
 3. Dari commit yang sudah diuji, ganti nomor versi berikut sesuai Cargo.toml. Perintah terakhir memicu publikasi.
 
 ```sh
-python3 scripts/release.py --check-tag v0.3.0
-git tag -a v0.3.0 -m "Thermal Studio v0.3.0"
-git push origin v0.3.0
+python3 scripts/release.py --check-tag v0.4.0
+git tag -a v0.4.0 -m "Thermal Studio v0.4.0"
+git push origin v0.4.0
 ```
 
 Di Windows, gunakan `python` bila perintah `python3` tidak tersedia. Hanya push tag berbentuk vX.Y.Z yang cocok dengan Cargo.toml dapat menerbitkan rilis. Untuk menjaga akses penerbitan, batasi pembuatan tag v* kepada pengelola melalui ruleset repositori.
