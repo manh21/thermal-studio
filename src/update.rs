@@ -523,7 +523,8 @@ mod tests {
         let key = secret.verifying_key();
         let v = Version::new(1, 2, 3);
         let hash = format!("{:x}", Sha256::digest(b"original"));
-        let sums = format!("{hash}  {MAC}\n");
+        let dmg_hash = format!("{:x}", Sha256::digest(b"dmg-installer"));
+        let sums = format!("{dmg_hash}  Thermal-Studio-macOS-arm64.dmg\n{hash}  {MAC}\n");
         let sig = secret.sign(format!("v{v}\n{sums}").as_bytes()).to_bytes();
         let actual = authenticated_hash(&key, &v, MAC, sums.as_bytes(), &sig).unwrap();
         verify_package(b"original", &actual).unwrap();

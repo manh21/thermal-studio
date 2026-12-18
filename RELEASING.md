@@ -35,9 +35,9 @@ Di Windows, gunakan `python` bila perintah `python3` tidak tersedia. Hanya push 
 
 ## Paket
 
-- macOS Apple Silicon menggunakan `scripts/package-macos.sh`. Paket bertanda tangan ad hoc dan belum dinotarisasi.
+- macOS Apple Silicon menggunakan `scripts/package-macos.sh`, yang menghasilkan installer DMG (`Thermal-Studio-macOS-arm64.dmg` berisi `Thermal Studio.app` dan pintasan `Applications`) serta arsip `Thermal-Studio-macOS-arm64.zip` untuk auto-update. Paket bertanda tangan ad hoc dan belum dinotarisasi.
 - Windows x64 menggunakan `cargo build --release --locked`, lalu `python scripts/release.py --windows target/release/thermal-studio.exe`. Paket portabel belum ditandatangani.
-- Job publikasi menunggu kedua platform, menguji integritas ZIP, membuat SHA256SUMS.txt dan menandatangani versi dan checksum ke update.sig, lalu mengunggah empat berkas dengan catatan rilis otomatis. Hanya job ini yang mendapat izin menulis konten melalui token bawaan GitHub Actions.
+- Job publikasi menunggu kedua platform, menguji integritas DMG dan ZIP, membuat SHA256SUMS.txt dan menandatangani versi beserta checksum ke update.sig, lalu mengunggah lima berkas dengan catatan rilis otomatis. Hanya job ini yang mendapat izin menulis konten melalui token bawaan GitHub Actions.
 
 Verifikasi dengan `shasum -a 256 -c SHA256SUMS.txt` di macOS setelah mengunduh kedua ZIP, atau bandingkan hash dari `Get-FileHash .\\Thermal-Studio-Windows-x64.zip -Algorithm SHA256` dengan daftar hash di Windows.
 

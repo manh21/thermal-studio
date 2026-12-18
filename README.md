@@ -4,7 +4,7 @@ Editor desktop offline untuk label dan struk thermal. Antarmuka menggunakan Rust
 
 ## Mulai
 
-1. Unduh ZIP yang sesuai di halaman **Releases** dan ekstrak. Pindahkan `Thermal Studio.app` ke folder **Applications** di macOS Apple Silicon, atau jalankan `Thermal-Studio.exe` di Windows x64.
+1. Unduh paket yang sesuai di halaman **Releases**: di macOS Apple Silicon, buka `Thermal-Studio-macOS-arm64.dmg` lalu seret **Thermal Studio** ke folder **Applications**; di Windows x64, ekstrak ZIP lalu jalankan `Thermal-Studio.exe`.
 2. Dari **Beranda**, pilih **+ Label** atau **+ Struk** untuk dokumen kosong, atau klik template untuk membuat salinan yang bisa diedit. Tersedia label barang, label tag, dua ukuran struk, resi dengan logo, resi reguler, Shopee, Tokopedia, dan TikTok Shop. Resi marketplace adalah contoh dengan data fiktif. Gunakan resi resmi platform untuk pengiriman sebenarnya.
 3. Pilih contoh ukuran di panel kanan. Mengganti contoh akan mengganti isi dokumen aktif. Gunakan Undo jika perlu. Riwayat Undo direset saat berpindah mode.
 4. Klik dua kali teks di kertas untuk langsung mengetik. Pilih objek atau namanya di daftar kiri untuk mengubah properti dari panel kanan. Teks turun ke baris berikutnya saat mencapai batas kotak atau tepi kanan kertas. Tambahkan teks, garis, Code 128 ASCII, QR, PNG atau JPEG. Batas gambar di bawah 5 MB dan maksimum 4096 piksel per sisi.
@@ -19,7 +19,7 @@ Paket macOS menggunakan tanda tangan ad hoc dan belum dinotarisasi Apple, sehing
 2. Buka **System Settings → Privacy & Security**, lalu gulir ke bagian **Security**.
 3. Klik **Open Anyway** di samping pesan `"Thermal Studio" was blocked...`, lalu konfirmasi dengan kata sandi atau Touch ID.
 
-Atau hapus atribut karantina lewat Terminal setelah memindahkan aplikasi ke `/Applications`:
+Atau hapus atribut karantina lewat Terminal setelah menyeret aplikasi ke `/Applications`:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Thermal Studio.app"
@@ -94,7 +94,7 @@ cargo run --locked
 cargo build --release --locked
 ```
 
-Di macOS, jalankan `scripts/package-macos.sh` untuk membuat paket aplikasi bertanda tangan ad hoc dan ZIP di dist. Paket belum dinotarisasi. Di Windows, hasil build lokal berada di target/release/thermal-studio.exe. Workflow GitHub Actions membangun kedua platform pada runner masing-masing.
+Di macOS, jalankan `scripts/package-macos.sh` untuk membuat installer DMG (`Thermal-Studio-macOS-arm64.dmg`) dan arsip auto-update ZIP bertanda tangan ad hoc di dist. Paket belum dinotarisasi. Di Windows, hasil build lokal berada di target/release/thermal-studio.exe. Workflow GitHub Actions membangun kedua platform pada runner masing-masing.
 
 Untuk merender antarmuka tanpa mengirim pekerjaan cetak gunakan perintah berikut.
 
